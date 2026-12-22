@@ -1,4 +1,3 @@
-export const MAX_URL_LENGTH = 2048;
-export const IPV4_PATTERN = /^\d{1,3}(\.\d{1,3}){3}$/;
-export const BLOCKED_HOSTS = ["localhost"];
-export const BLOCKED_SUFFIXES = [".localhost", ".local", ".internal"];
+// Re-export only. The real constants live in supabase/functions/_shared/constants.ts.
+// Do not add values here. See supabase/functions/_shared/README.md.
+export * from "../../../supabase/functions/_shared/constants";
