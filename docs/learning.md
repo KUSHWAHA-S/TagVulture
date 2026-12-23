@@ -211,6 +211,17 @@ const siteFiles = await siteFilesPromise;        // wait for what's left
 **Interview Q:** *Why not store pass/fail in the database?* → rules change; facts don't.
 **In my own words:**
 
+### 2.20 Review your own code with the checklist
+**Main idea:** After code "works", run the "What can go wrong?" table (1.2) over **every place it touches the outside**. Bugs hide in the paths you didn't test.
+**Example (Part 2 review):**
+- **Failure:** a DNS timeout threw a raw `AbortError` → user saw "Something went wrong" instead of "couldn't look up this domain".
+- **Type:** `/sitemap.xml` returned `200` with an **HTML "page not found"** (a **soft 404**) → we said "sitemap found". Status 200 doesn't prove the content is right.
+- **Trust/Failure:** a `403` bot-block page was parsed as if it were the real site.
+**Boundary-value tests:** test the edges of every range — `172.15.x` (allowed), `172.16.x` (blocked), `172.31.x` (blocked), `172.32.x` (allowed). Off-by-one bugs live at the edges.
+**In code:** `ssrf.ts`, `fetch-page.ts`, `site-files.ts`, `ssrf.test.ts`
+**Interview Q:** *How do you review your own code?* → walk every outside touch-point through time/size/type/trust/failure; test the edges.
+**In my own words:**
+
 ---
 
 ## 3. Experiments to try

@@ -5,12 +5,17 @@ const DOH_URL = "https://cloudflare-dns.com/dns-query";
 type DohAnswer = { type: number; data: string };
 
 async function resolve(host: string, type: "A" | "AAAA"): Promise<string[]> {
-  const res = await fetch(`${DOH_URL}?name=${encodeURIComponent(host)}&type=${type}`, {
-    headers: { accept: "application/dns-json" },
-    signal: AbortSignal.timeout(3000),
-  });
-  if (!res.ok) throw new AuditError("DNS_FAILED", "We couldn't look up this domain");
-  const body = (await res.json()) as { Answer?: DohAnswer[] };
+  let body: { Answer?: DohAnswer[] };
+  try {
+    const res = await fetch(`${DOH_URL}?name=${encodeURIComponent(host)}&type=${type}`, {
+      headers: { accept: "application/dns-json" },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) throw new Error(`DoH status ${res.status}`);
+    body = await res.json();
+  } catch {
+    throw new AuditError("DNS_FAILED", "We couldn't look up this domain right now");
+  }
   const wanted = type === "A" ? 1 : 28;
   return (body.Answer ?? []).filter((a) => a.type === wanted).map((a) => a.data);
 }

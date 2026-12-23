@@ -52,13 +52,26 @@ export async function fetchPage(startUrl: string): Promise<FetchedPage> {
       continue;
     }
 
+    if (res.status >= 400) {
+      await res.body?.cancel();
+      throw new AuditError(
+        "SITE_ERROR",
+        `The site answered with error ${res.status}, so we couldn't read the page`,
+      );
+    }
+
     const type = res.headers.get("content-type") ?? "";
     if (!type.includes("text/html") && !type.includes("application/xhtml")) {
       await res.body?.cancel();
       throw new AuditError("NOT_HTML", "This URL doesn't return a web page");
     }
 
-    const html = await readLimited(res, MAX_HTML_BYTES);
+    let html: string;
+    try {
+      html = await readLimited(res, MAX_HTML_BYTES);
+    } catch {
+      throw new AuditError("FETCH_FAILED", "The site stopped sending the page before it finished");
+    }
     return { finalUrl: current, status: res.status, ttfbMs, redirectMs, redirects, html };
   }
 

@@ -298,7 +298,7 @@ Time plan: ~1.5–2 hrs on weekdays, ~4–5 hrs on weekend days.
 - [x] Migration: all tables + RLS + rate-limit function + Realtime
 - [x] Generate database types
 - [x] `audit-url` Part 1 — CORS, validation, cache, rate limit, job + dedupe, `202` reply (deployed + tested 22 Dec)
-- [ ] `audit-url` Part 2 — SSRF DNS check, fetch HTML (timeout, size, redirects, content-type), parse head + H1–H3, robots.txt, sitemap.xml
+- [ ] `audit-url` Part 2 — SSRF DNS check, fetch HTML (timeout, size, redirects, content-type), parse head + H1–H3, robots.txt, sitemap.xml *(built + committed 23 Dec; 4 review fixes pending: DNS timeout error, HTTP 4xx/5xx, body-read error, soft-404 robots/sitemap; + `isPrivateIp` tests)*
 - [ ] `audit-url` Part 3 — CrUX + PSI mobile/desktop in parallel, score, save `audits` + `audit_history`
 - [ ] Basic homepage search box → show raw result
 - [ ] Deploy to Vercel

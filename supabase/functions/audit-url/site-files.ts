@@ -6,19 +6,35 @@ export type SiteFiles = {
   sitemapFound: boolean;
 };
 
+type SmallFile = { text: string; type: string };
+
 export async function checkSiteFiles(origin: string): Promise<SiteFiles> {
-  const robots = await fetchSmallText(`${origin}/robots.txt`);
+  const robotsFile = await fetchSmallFile(`${origin}/robots.txt`);
+  const robots = robotsFile && !looksLikeHtml(robotsFile) ? robotsFile.text : null;
   const sitemaps = robots
     ? [...robots.matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((m) => m[1]).slice(0, 5)
     : [];
 
   const sitemapUrl = sitemaps[0] ?? `${origin}/sitemap.xml`;
-  const sitemapFound = (await fetchSmallText(sitemapUrl)) !== null;
+  const sitemapFile = await fetchSmallFile(sitemapUrl);
+  const sitemapFound = sitemapFile !== null && looksLikeSitemap(sitemapFile);
 
   return { robotsTxt: { found: robots !== null, sitemaps }, sitemapFound };
 }
 
-async function fetchSmallText(url: string): Promise<string | null> {
+function looksLikeHtml(file: SmallFile): boolean {
+  return file.type.includes("text/html") || /^\s*<(!doctype|html)/i.test(file.text);
+}
+
+function looksLikeSitemap(file: SmallFile): boolean {
+  return (
+    file.type.includes("xml") ||
+    file.type.includes("gzip") ||
+    /<(urlset|sitemapindex)\b/i.test(file.text)
+  );
+}
+
+async function fetchSmallFile(url: string): Promise<SmallFile | null> {
   try {
     await assertPublicHost(new URL(url).hostname);
     const res = await fetch(url, {
@@ -30,7 +46,8 @@ async function fetchSmallText(url: string): Promise<string | null> {
       await res.body?.cancel();
       return null;
     }
-    return await readLimited(res, 64 * 1024);
+    const type = res.headers.get("content-type") ?? "";
+    return { text: await readLimited(res, 64 * 1024), type };
   } catch {
     return null;
   }
@@ -42,3 +59,8 @@ async function fetchSmallText(url: string): Promise<string | null> {
 // IP check again: the sitemap can live on a different domain, so it gets checked too.
 // Read only 64KB: you only need to know whether the file exists. Sitemaps can be huge.
 // catch → null: a missing robots.txt isn't an error for your audit, it's a finding.
+
+
+// fetchSmallFile now returns the text and the content-type, so the caller can judge what arrived.
+// looksLikeHtml: a real robots.txt is plain text. If it's HTML, it's a "not found" page in disguise.
+// looksLikeSitemap: a real sitemap is XML (or a gzipped XML file) and contains <urlset> or <sitemapindex>.
