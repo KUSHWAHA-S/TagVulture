@@ -150,7 +150,7 @@ TagVulture/
   docs/
     supabase-notes.md
     decisions/                  ← Decision Log (ADR files, optional)
-    learning.md                 ← your own 5-line notes per topic
+    learning.md                 ← learning notes: checklists, topics, experiments, interview revision
   src/
     app/
       page.tsx  layout.tsx  globals.css
@@ -489,7 +489,7 @@ Time plan: ~1.5–2 hrs on weekdays, ~4–5 hrs on weekend days.
 
 **Learning rules**
 1. Learn a topic **while** you build the part that uses it.
-2. After each topic: write 5 lines in your own words in `docs/learning.md`.
+2. After each topic: write 5 lines in your own words in `docs/learning.md` ("In my own words" line under each topic). Checklists, experiments and interview revision live there too.
 3. Explain it out loud in 2 minutes. If you can't, it stays 🟡.
 4. Every weekend: answer that week's practice questions without notes.
 
@@ -508,7 +508,9 @@ Time plan: ~1.5–2 hrs on weekdays, ~4–5 hrs on weekend days.
 | 7 | Shared code in `supabase/functions/_shared/` | duplicate code / shared folder | One URL parser for browser + server | Shared code can't use Deno/Node-only APIs |
 | 8 | Dedupe with partial unique index | check-then-insert in code / DB index | Database guarantees it, no race | Stuck jobs need cleanup cron |
 | 9 | Hash IP with secret salt | store IP / plain hash / salted hash | Privacy; can't be reversed | Salt must stay secret |
-| 10 | | | | |
+| 10 | TTFB source | own fetch timing / PSI lab / CrUX field | CrUX = real users; PSI lab as fallback | Own `ttfbMs` + `redirectMs` kept as diagnostic only (one sample, one location) |
+| 11 | Store raw facts in `seo_data`, judge them later | save pass/fail in DB / save raw facts + rules in code | Rules (e.g. title length) can change without re-auditing every site | Rules run on every page view (cheap) |
+| 12 | | | | |
 
 ---
 
