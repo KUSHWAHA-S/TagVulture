@@ -4,8 +4,9 @@ import { fetchPage } from "./fetch-page.ts";
 import { parseSeo } from "./parse.ts";
 import { checkSiteFiles } from "./site-files.ts";
 import { runPageSpeed, type PageSpeedResult} from "./psi.ts";
+import { saveResult } from "./save.ts";
 
-export async function runAudit(supabase: SupabaseClient, jobId: string, url: string) {
+export async function runAudit(supabase: SupabaseClient, jobId: string, url: string, domain: string) {
   try {
     // Part 2: fetch the page and read SEO tags
     const page = await fetchPage(url);
@@ -28,7 +29,6 @@ export async function runAudit(supabase: SupabaseClient, jobId: string, url: str
     };
     await updateJob(supabase, jobId, { status: "seo_done", seo_data: seoData });
 
-    // Part 3: CrUX + PageSpeed + save final result
         // Part 3: mobile + desktop speed tests at the same time
     const [mobileResult, desktopResult] = await Promise.allSettled([
       runPageSpeed(page.finalUrl, "mobile"),
@@ -38,6 +38,15 @@ export async function runAudit(supabase: SupabaseClient, jobId: string, url: str
       mobile: toVitals(mobileResult),
       desktop: toVitals(desktopResult),
     };
+        const mobile = mobileResult.status === "fulfilled" ? mobileResult.value : null;
+    await saveResult(supabase, {
+      domain,
+      url: page.finalUrl,
+      seoData,
+      vitalsData,
+      mobile,
+      framework: tags.framework.nextjs ? "nextjs" : null,
+    });
     await updateJob(supabase, jobId, { status: "done", vitals_data: vitalsData });
 
   } catch (err) {

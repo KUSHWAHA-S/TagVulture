@@ -17,7 +17,7 @@ Status keys: ⬜ not started · 🟡 learning / in progress · ✅ done (can exp
 
 ## 0. Current Status
 
-**Now:** Week 1 — building the `audit-url` Edge Function (Part 3 of 3: CrUX + PageSpeed). Learning mode: you write Version 1, then we improve it. ~3–4 days behind the original plan; new target: end of Week 1 on 27 Dec.
+**Now:** Week 1 — `audit-url` Edge Function complete. Next: homepage search box + first Vercel deploy. ~3–4 days behind the original plan; new target: end of Week 1 on 27 Dec.
 
 **Done so far**
 - ✅ Next.js app scaffolded (App Router, TypeScript, Tailwind, `src/` dir, pnpm)
@@ -28,11 +28,11 @@ Status keys: ⬜ not started · 🟡 learning / in progress · ✅ done (can exp
 - ✅ Database types generated (`src/lib/supabase/database.types.ts`)
 - ✅ `audit-url` Part 1 deployed and tested (valid URL → 202 + job, bad URL → 400, missing url → 400)
 - ✅ `audit-url` Part 2 deployed and tested (SEO data for zerodha.com; PRIVATE_ADDRESS, DNS_NOT_FOUND, NOT_HTML, SITE_ERROR all correct)
+- ✅ `audit-url` Part 3 deployed and tested (mobile + desktop PageSpeed, saved to `audits` + `audit_history`, cache hit returns `cached`)
 
 **Next steps (in order)**
-1. `audit-url` Part 3 — CrUX + PageSpeed + save result (target ~26 Dec)
-2. Homepage search box calling the function
-3. First Vercel deploy (target ~27 Dec)
+1. Homepage search box calling the function
+2. First Vercel deploy (new target ~30 Dec)
 
 ---
 
@@ -299,7 +299,7 @@ Time plan: ~1.5–2 hrs on weekdays, ~4–5 hrs on weekend days.
 - [x] Generate database types
 - [x] `audit-url` Part 1 — CORS, validation, cache, rate limit, job + dedupe, `202` reply (deployed + tested 22 Dec)
 - [x] `audit-url` Part 2 — SSRF DNS check, fetch HTML (timeout, size, redirects, content-type, 4xx/5xx), parse head + H1–H3, robots.txt, sitemap.xml (soft-404 safe), `isPrivateIp` tests (done 23 Dec)
-- [ ] `audit-url` Part 3 — CrUX + PSI mobile/desktop in parallel, score, save `audits` + `audit_history`
+- [x] `audit-url` Part 3 — PSI mobile/desktop in parallel (field + lab, `fieldScope`), score, save `audits` + `audit_history`, cache works (done 28 Dec). CrUX History API moved to Week 3 (trend charts).
 - [ ] Basic homepage search box → show raw result
 - [ ] Deploy to Vercel
 
@@ -510,7 +510,9 @@ Time plan: ~1.5–2 hrs on weekdays, ~4–5 hrs on weekend days.
 | 9 | Hash IP with secret salt | store IP / plain hash / salted hash | Privacy; can't be reversed | Salt must stay secret |
 | 10 | TTFB source | own fetch timing / PSI lab / CrUX field | CrUX = real users; PSI lab as fallback | Own `ttfbMs` + `redirectMs` kept as diagnostic only (one sample, one location) |
 | 11 | Store raw facts in `seo_data`, judge them later | save pass/fail in DB / save raw facts + rules in code | Rules (e.g. title length) can change without re-auditing every site | Rules run on every page view (cheap) |
-| 12 | | | | |
+| 12 | Overall score (V1) = mobile PageSpeed score | mobile / average / mobile+SEO mix | Google ranks mobile-first; mobile is the harder test; simple to explain | SEO not in score yet (Week 2 rules) |
+| 13 | Cache only if the mobile speed test worked | always cache / cache only good results | A failed test (quota, timeout) shouldn't be served to everyone for 24h | Failed audits are re-run next time (costs a call) |
+| 14 | | | | |
 
 ---
 
@@ -518,8 +520,8 @@ Time plan: ~1.5–2 hrs on weekdays, ~4–5 hrs on weekend days.
 
 | Week | Metric | Value |
 |---|---|---|
-| 1 | Cached lookup time | |
-| 1 | Edge function cold / warm time | |
+| 1 | Cached lookup time | End-to-end from laptop (curl): **~0.33s warm**, ~0.8–1.8s cold start. Includes network + TLS + function start; DB part not measured yet |
+| 1 | Edge function cold / warm time | Cold ~1.8s, warm ~0.33s (cached path, end-to-end) |
 | 1 | Time to first SEO result | |
 | 3 | Own app mobile Lighthouse | |
 | 3 | Pages submitted / indexed | |

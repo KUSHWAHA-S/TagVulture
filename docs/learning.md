@@ -215,7 +215,7 @@ const siteFiles = await siteFilesPromise;        // wait for what's left
 **Main idea:** After code "works", run the "What can go wrong?" table (1.2) over **every place it touches the outside**. Bugs hide in the paths you didn't test.
 **Example (Part 2 review):**
 - **Failure:** a DNS timeout threw a raw `AbortError` → user saw "Something went wrong" instead of "couldn't look up this domain".
-- **Type:** `/sitemap.xml` returned `200` with an **HTML "page not found"** (a **soft 404**) → we said "sitemap found". Status 200 doesn't prove the content is right.
+- **Type:** `/sitemap.xml` returned `200` with an **HTML "page not found"** (a **soft 404**) → we said "sitemap found". Status 200 doesn't prove the content is right. Soft 404s also hurt SEO: Google may index empty "not found" pages. Missing pages should return a real `404`.
 - **Trust/Failure:** a `403` bot-block page was parsed as if it were the real site.
 **Boundary-value tests:** test the edges of every range — `172.15.x` (allowed), `172.16.x` (blocked), `172.31.x` (blocked), `172.32.x` (allowed). Off-by-one bugs live at the edges.
 **In code:** `ssrf.ts`, `fetch-page.ts`, `site-files.ts`, `ssrf.test.ts`
@@ -253,6 +253,70 @@ const siteFiles = await siteFilesPromise;        // wait for what's left
 **Example:** page fetch (up to ~66s in the worst redirect case) + robots/sitemap (~16s) + PageSpeed (60s, mobile and desktop in parallel) ≈ 142s < 150s. An 80s PageSpeed timeout would break the budget.
 **In my own words:**
 
+### 2.25 Saving the final result — 5 database lessons
+**1. Don't cache failures.** If the speed test failed (quota, timeout), don't save it to the cache. Otherwise every user gets the broken result for 24 hours. Cache only results that are good enough (mobile speed test worked).
+**2. `default now()` only works on INSERT.** On an upsert that **updates** an existing row, `updated_at` keeps its old value unless you set it yourself. Our cache check reads `updated_at`, so we must set it in code.
+**3. Foreign key = order matters.** `audit_history.domain` must exist in `audits` first. So: upsert `audits` → then insert `audit_history`.
+**4. Storing a score vs "raw facts" (decision #11).** The score *is* a judgment, but we store it because leaderboards must sort by it (`order by score`). Trade-off: if the formula changes, recompute it from the saved raw data.
+**5. Don't mix lab and field numbers in history.** Save field numbers if they exist, else lab, and record which in `source`. Lab LCP (4.8s) and field LCP (1.9s) aren't comparable — a chart mixing them shows fake jumps.
+**Upsert** = insert, or update if the row already exists (`onConflict: "domain"`).
+**In code:** `audit-url/save.ts`
+**In my own words:**
+
+### 2.26 Cold start, warm start, and what a number really measures
+**Main idea:** Serverless functions sleep when unused. The first request **wakes them up** (cold start), later requests reuse the running function (warm).
+**Our numbers (cached path, curl from laptop):** cold ~1.8s, warm ~0.33s → cold start cost ≈ 1.5s.
+**End-to-end vs server time:** curl's `total` = TLS + network both ways + function start + our code. The DB cache lookup is only a few ms of it. Always say **what** a number measures and **from where**.
+**Reduce cold starts:** keep the function small (fewer imports), create clients once outside the handler, keep it warm with traffic/cron, cache at the CDN so many requests never reach the function.
+**Interview Qs:** *What is a cold start? How would you measure server time vs network time?* (answer: `Server-Timing` header, server logs, or `curl -w` timings)
+**In my own words:**
+
+### 2.27 robots.txt and sitemap.xml
+**Main idea:** `robots.txt` tells bots where they **may not** go; `sitemap.xml` tells them where they **should** go.
+- **robots.txt:** plain text, always at `/robots.txt`. Rules per bot: `User-agent`, `Disallow`, `Allow`. Usually lists `Sitemap: …`.
+- **It's a polite request, not security.** Good bots follow it, bad bots ignore it, and it's public — never list secret paths in it.
+- **`Disallow` ≠ `noindex`.** Disallow = don't crawl. `noindex` = don't show in search. A disallowed page can still appear in Google if linked. To remove a page: allow crawling + `noindex` (if you disallow it, Google never sees the `noindex`).
+- **sitemap.xml:** XML list of pages you want found (`<loc>`, `<lastmod>`). Helps discovery, **doesn't guarantee indexing**. Max 50,000 URLs / 50MB per file → bigger sites use a **sitemap index**.
+- **Only real, final, indexable URLs** in a sitemap: no redirects, 404s, `noindex` pages or duplicates.
+- **`lastmod` must be honest** — Google re-crawls changed pages first (**crawl budget**), and ignores `lastmod` if it's always "today".
+**In TagVulture:** we **check** other sites' files (`site-files.ts`), and in Week 3 we **create** our own (`app/robots.ts`, `app/sitemap.ts` with `lastModified` from `audits.updated_at`).
+**In my own words:**
+
+### 2.28 Reading Google's speed data (PageSpeed + CrUX)
+- **One PageSpeed call gives both** lab data (`lighthouseResult`) and real-user data (`loadingExperience`) → no separate CrUX API call needed now. CrUX **History** API comes in Week 3 for trends.
+- **Lab vs field can be very different:** Zerodha lab LCP **4.8s**, real users **1.3–1.9s**. The lab uses a deliberately slow phone + slow network to find problems. **Lab = why it's slow. Field = what users feel.**
+- **Page vs origin:** field data may be for **this page** or, if the page has too little traffic, for the **whole site** (`origin_fallback`). We save this as `fieldScope` and label it honestly.
+- **Units trap:** PageSpeed field CLS = **CLS × 100** (`5` means `0.05`). CrUX API CLS is a **string** (`"0.00"`). Always check units and types in a real response before coding.
+- **Explore first:** call the API with `curl`, save to `scratch/`, read with `jq`. Never write code for an API you haven't looked at.
+- **Save only what you need:** one response = **471KB**. 471KB × 2 × 200 sites × nightly ≈ 190MB/day vs a 500MB free DB → we keep ~10 numbers.
+- **PageSpeed is slow and almost pure waiting** (~8–30s, `0% cpu`) → run mobile + desktop **in parallel**; show SEO results first.
+- **Quota:** each audit = 2 PageSpeed calls. Protected by our cache + rate limit + a daily cap set in Google Cloud Console.
+**In code:** `audit-url/psi.ts`
+**In my own words:**
+
+### 2.29 Reading SEO results — what "good" looks like
+| Check | Good | Why |
+|---|---|---|
+| `<title>` | ~50–60 characters | Longer gets cut off with "…" in Google |
+| Meta description | up to ~160 characters | Longer gets cut off |
+| H1 | exactly one, clear | Main topic of the page |
+| Canonical | points to the final, official URL (often itself) | Tells Google which URL is the "real" one |
+| Robots meta | missing or `index, follow` | `noindex` hides the page from search |
+| Viewport | present | Mobile-friendly |
+| `lang` | present | Search engines + screen readers |
+| Open Graph (`og:title`, `og:image`, …) | present, image is a full URL | WhatsApp/LinkedIn previews |
+| `twitter:card` | present | Controls the X card style (X can partly fall back to OG tags) |
+| JSON-LD | valid, useful types (`Organization`, `WebSite`, `Product`, …) | Rich results; broken JSON is a real bug |
+| robots.txt + sitemap | both found, sitemap listed in robots.txt | Crawlers find all pages |
+**Each failed check = one card in the Fix Generator (Week 2).** Rules live in code, data stays raw (2.19).
+**In my own words:**
+
+### 2.30 Cheapest checks first (the "front door" order)
+**Main idea:** In a request handler, run checks from **cheapest to most expensive**, so a request that will be rejected never reaches the expensive work.
+**Our order in `index.ts`:** method/CORS (free) → body + URL check (CPU only) → **cache read** (1 fast query) → **rate limit** (1 write) → create job → background work (network, Google calls).
+**Why cache before rate limit:** a cached answer costs nothing, so it shouldn't use up the user's limit.
+**In my own words:**
+
 ---
 
 ## 3. Experiments to try
@@ -265,6 +329,10 @@ const siteFiles = await siteFilesPromise;        // wait for what's left
 | `curl -s "https://cloudflare-dns.com/dns-query?name=localtest.me&type=A" -H "accept: application/dns-json"` | A public-looking domain can point to `127.0.0.1` |
 | `fetch("https://example.com")` in another site's browser console | CORS blocks it in the browser |
 | The `wait` / `busy` timing script (topic 2.14) | Overlap saves time (~400ms → ~300ms) |
+| `curl https://zerodha.com/robots.txt` | What a real robots.txt looks like |
+| `time curl … runPagespeed … -o scratch/psi-mobile.json` then `jq` | PageSpeed is slow (~8s), big (~471KB), mostly waiting (0% cpu) |
+| `0.29 * 100` in the browser console | Floating-point rounding |
+| `time curl` the same cached audit 3× | Cold start (~1.8s) vs warm (~0.33s) |
 
 ---
 

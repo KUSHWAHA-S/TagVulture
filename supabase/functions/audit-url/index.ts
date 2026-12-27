@@ -87,7 +87,7 @@ Deno.serve(async (req) => {
   }
 
   // 4. Work in the background, reply now
-  EdgeRuntime.waitUntil(runAudit(supabase, job.id, url));
+  EdgeRuntime.waitUntil(runAudit(supabase, job.id, url, domain));
   return json({ status: "started", jobId: job.id, domain }, 202);
 });
 
