@@ -17,7 +17,7 @@ Status keys: ⬜ not started · 🟡 learning / in progress · ✅ done (can exp
 
 ## 0. Current Status
 
-**Now:** Week 1 — building the `audit-url` Edge Function (Part 2 of 3). ~3–4 days behind the original plan; new target: end of Week 1 on 27 Dec.
+**Now:** Week 1 — building the `audit-url` Edge Function (Part 3 of 3: CrUX + PageSpeed). Learning mode: you write Version 1, then we improve it. ~3–4 days behind the original plan; new target: end of Week 1 on 27 Dec.
 
 **Done so far**
 - ✅ Next.js app scaffolded (App Router, TypeScript, Tailwind, `src/` dir, pnpm)
@@ -27,12 +27,12 @@ Status keys: ⬜ not started · 🟡 learning / in progress · ✅ done (can exp
 - ✅ First migration pushed: 7 tables, RLS, `hit_rate_limit` function, Realtime on `audit_jobs`
 - ✅ Database types generated (`src/lib/supabase/database.types.ts`)
 - ✅ `audit-url` Part 1 deployed and tested (valid URL → 202 + job, bad URL → 400, missing url → 400)
+- ✅ `audit-url` Part 2 deployed and tested (SEO data for zerodha.com; PRIVATE_ADDRESS, DNS_NOT_FOUND, NOT_HTML, SITE_ERROR all correct)
 
 **Next steps (in order)**
-1. `audit-url` Part 2 — SSRF DNS check, safe fetch, parse SEO tags (target ~24 Dec)
-2. `audit-url` Part 3 — CrUX + PageSpeed + save result (target ~26 Dec)
-3. Homepage search box calling the function
-4. First Vercel deploy (target ~27 Dec)
+1. `audit-url` Part 3 — CrUX + PageSpeed + save result (target ~26 Dec)
+2. Homepage search box calling the function
+3. First Vercel deploy (target ~27 Dec)
 
 ---
 
@@ -298,7 +298,7 @@ Time plan: ~1.5–2 hrs on weekdays, ~4–5 hrs on weekend days.
 - [x] Migration: all tables + RLS + rate-limit function + Realtime
 - [x] Generate database types
 - [x] `audit-url` Part 1 — CORS, validation, cache, rate limit, job + dedupe, `202` reply (deployed + tested 22 Dec)
-- [ ] `audit-url` Part 2 — SSRF DNS check, fetch HTML (timeout, size, redirects, content-type), parse head + H1–H3, robots.txt, sitemap.xml *(built + committed 23 Dec; 4 review fixes pending: DNS timeout error, HTTP 4xx/5xx, body-read error, soft-404 robots/sitemap; + `isPrivateIp` tests)*
+- [x] `audit-url` Part 2 — SSRF DNS check, fetch HTML (timeout, size, redirects, content-type, 4xx/5xx), parse head + H1–H3, robots.txt, sitemap.xml (soft-404 safe), `isPrivateIp` tests (done 23 Dec)
 - [ ] `audit-url` Part 3 — CrUX + PSI mobile/desktop in parallel, score, save `audits` + `audit_history`
 - [ ] Basic homepage search box → show raw result
 - [ ] Deploy to Vercel
