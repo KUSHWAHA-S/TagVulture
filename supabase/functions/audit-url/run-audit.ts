@@ -3,6 +3,7 @@ import { AuditError } from "./errors.ts";
 import { fetchPage } from "./fetch-page.ts";
 import { parseSeo } from "./parse.ts";
 import { checkSiteFiles } from "./site-files.ts";
+import { runPageSpeed, type PageSpeedResult} from "./psi.ts";
 
 export async function runAudit(supabase: SupabaseClient, jobId: string, url: string) {
   try {
@@ -28,7 +29,17 @@ export async function runAudit(supabase: SupabaseClient, jobId: string, url: str
     await updateJob(supabase, jobId, { status: "seo_done", seo_data: seoData });
 
     // Part 3: CrUX + PageSpeed + save final result
-    throw new AuditError("NOT_BUILT", "Speed checks are not built yet");
+        // Part 3: mobile + desktop speed tests at the same time
+    const [mobileResult, desktopResult] = await Promise.allSettled([
+      runPageSpeed(page.finalUrl, "mobile"),
+      runPageSpeed(page.finalUrl, "desktop"),
+    ]);
+    const vitalsData = {
+      mobile: toVitals(mobileResult),
+      desktop: toVitals(desktopResult),
+    };
+    await updateJob(supabase, jobId, { status: "done", vitals_data: vitalsData });
+
   } catch (err) {
     const isKnown = err instanceof AuditError;
     if (!isKnown) console.error("runAudit crashed", err);
@@ -49,6 +60,16 @@ async function updateJob(
     .eq("id", jobId);
   if (error) console.error("updateJob failed", jobId, error.message);
 }
+
+function toVitals(result: PromiseSettledResult<PageSpeedResult>) {
+  if (result.status === "fulfilled") {
+    return { data: result.value, error: null };
+  }
+  const isKnown = result.reason instanceof AuditError;
+  if (!isKnown) console.error("PageSpeed crashed", result.reason);
+  return { data: null, error: isKnown ? result.reason.message : "Speed test failed" };
+}
+
 
 // A placeholder that marks the job failed: this matters even now. If it did nothing, every job would stay pending forever. Your unique index would then block that domain permanently, the "stuck job" problem from last time.
 // try / catch around everything: in the background no one sees errors. Whatever goes wrong, the job must end as failed with a reason, so the UI can show it.

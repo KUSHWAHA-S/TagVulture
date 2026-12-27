@@ -222,6 +222,37 @@ const siteFiles = await siteFilesPromise;        // wait for what's left
 **Interview Q:** *How do you review your own code?* → walk every outside touch-point through time/size/type/trust/failure; test the edges.
 **In my own words:**
 
+### 2.21 JavaScript traps we hit in Part 3
+**Main idea:** Small language details cause real bugs. Learn these four.
+
+| Trap | Wrong | Right | Why |
+|---|---|---|---|
+| **Block scope** | `try { const res = … }` then use `res` after the `try` | `let res;` **before** the `try`, assign inside | `const`/`let` only live inside their `{ }` |
+| **`||` vs `??`** | `value || null` | `value ?? null` | `||` also replaces **0** → a perfect CLS of `0` became "no data". `??` only replaces `null`/`undefined` |
+| **Missing property** | `m.INP.percentile || null` | `m.INP?.percentile ?? null` | `||` can't save you if `m.INP` itself is missing — `?.` can |
+| **Floating point** | `0.29 * 100` → `28.999999999999996` | `Math.round(0.29 * 100)` → `29` | Computers store decimals in binary, so tiny errors appear |
+
+**Testing lesson:** Zerodha's CLS is `0`, so `* 100` and `/ 100` gave the same answer and hid the bug. Test with data that makes bugs **visible**.
+**In my own words:**
+
+### 2.22 Don't hide failures as "no data"
+**Main idea:** If an API fails, say **"it failed"** — don't return empty/null values that look like "this site has no data". The user (and you) must be able to tell the difference.
+**Example:** quota used up → returning `score: null` looks the same as a site Google couldn't score. Throw a clear `AuditError` instead, and let the caller decide.
+**In code:** `psi.ts` throws `PSI_TIMEOUT` / `PSI_QUOTA` / `PSI_FAILED`; `run-audit.ts` catches each with `Promise.allSettled`
+**In my own words:**
+
+### 2.23 Promise.allSettled vs Promise.all
+**Main idea:** `Promise.all` fails **as soon as one** promise fails. `Promise.allSettled` waits for **all** and tells you which succeeded and which failed.
+**Example:** mobile test works, desktop test times out → with `allSettled` we still save mobile results and show "desktop failed".
+**Use:** `Promise.all` when you need **every** result (DNS A + AAAA); `allSettled` when **partial results are still useful** (mobile + desktop).
+**In code:** `run-audit.ts` Part 3
+**In my own words:**
+
+### 2.24 Time budget
+**Main idea:** Every step's timeout must **add up** to less than the hard limit (Edge Function: 150s wall clock on the free plan). Don't pick timeouts one by one.
+**Example:** page fetch (up to ~66s in the worst redirect case) + robots/sitemap (~16s) + PageSpeed (60s, mobile and desktop in parallel) ≈ 142s < 150s. An 80s PageSpeed timeout would break the budget.
+**In my own words:**
+
 ---
 
 ## 3. Experiments to try
