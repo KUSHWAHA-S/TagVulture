@@ -317,6 +317,22 @@ const siteFiles = await siteFilesPromise;        // wait for what's left
 **Why cache before rate limit:** a cached answer costs nothing, so it shouldn't use up the user's limit.
 **In my own words:**
 
+### 2.31 Connecting the frontend to the function
+- **`NEXT_PUBLIC_` = sent to the browser.** Only env variables with this prefix reach the browser; everything else stays on the server. Never put a secret in a `NEXT_PUBLIC_` variable. Restart `pnpm dev` after changing `.env.local`.
+- **Publishable key in the browser is fine** — RLS protects the data, not the key. The service role key skips RLS → server only.
+- **Server Component by default, Client Component only where needed.** Page text = Server Component (zero JS). Only the search box = `"use client"` (needs state + events). Less JS → faster page.
+- **One H1 per page:** the page has the H1; components inside use smaller headings.
+- **`type="text"` + `inputMode="url"`, not `type="url"`:** `type="url"` rejects `zerodha.com` (no `https://`) before our own parser runs.
+- **Validate in the browser first** (`parseAuditUrl`) → instant error, no network call. The server checks again anyway.
+- **Error replies from `functions.invoke`:** non-2xx answers arrive in `error`, with a generic message. The real message is in `await error.context.json()`.
+- **State as a discriminated union** (`idle | starting | running | done | failed`): impossible combinations (e.g. "done" with no result) can't exist, and TypeScript checks every case.
+- **Polling with `setTimeout` chain, not `setInterval`:** the next poll starts only after the previous one finished → requests never overlap. A `cancelled` flag + `clearTimeout` in the `useEffect` cleanup stops polling when the job ends or the user leaves.
+- **Poll with a deadline** (3 min): never wait forever (time budget, 2.24).
+- **Double submit:** set the busy state **before** the first `await`, and return early if already busy.
+- **Accessibility:** `<label>` (can be visually hidden), `aria-invalid` + `aria-describedby` for the input error, `role="alert"` for errors, `aria-live="polite"` for progress updates.
+**In code:** `src/app/page.tsx`, `src/components/audit/AuditForm.tsx`, `src/lib/supabase/client.ts`
+**In my own words:**
+
 ---
 
 ## 3. Experiments to try
