@@ -363,6 +363,25 @@ const siteFiles = await siteFilesPromise;        // wait for what's left
 **Note:** production builds usually don't publish source maps, so PageSpeed's Treemap may only show file names, not packages.
 **In my own words:**
 
+### 2.35 Lab results change between runs (variability)
+**Main idea:** Running Lighthouse/PageSpeed twice on the **same deploy** gives slightly different numbers. The test machine's CPU load, network timing and server response all vary a little.
+**Example:** desktop TBT was **10ms** on one run and **0ms** on the next, same code.
+**Rules:**
+- **Small values are noise.** TBT 0–20ms, a few ms of LCP — don't chase them.
+- **Run 3–5 times and use the median** before saying "it got better/worse".
+- **Compare the same setup:** mobile vs mobile, same tool, same page.
+- **Big, repeatable changes are real:** unused JS 110 → 55 KiB is a change in *what we ship*, not noise.
+- **TBT = sum of (each long task − 50ms).** One 70ms task → 20ms TBT. A tiny number can come from one slightly slow task on a slow simulated phone.
+**In my own words:**
+
+### 2.36 Data contracts, test builders and schema drift
+- **Data contract:** one shared type file (`_shared/audit-types.ts`) that the **writer** (Edge Function) and the **reader** (app) both import. Rename a field once → TypeScript shows every place that breaks.
+- **Cast at the boundary, once:** the database column is plain `Json`. Convert it to `SeoData` in **one** place (`toResult`), not all over the UI. (Stricter option: validate at runtime with a schema library like Zod — worth it for data from *outside*; for data we write ourselves, a typed cast + defensive reading is usually enough.)
+- **Schema drift:** rows saved by older code may miss newer fields (e.g. `redirectMs`). Code that reads stored JSON must handle missing fields (`?.`, `?? 0`).
+- **Test data builder:** `makeSeo(overrides)` builds a "perfect page"; each test changes **one** thing → a failing test points at exactly one rule.
+- **Pure functions first:** rules with no React/network are tested in milliseconds; the UI only displays their result.
+**In my own words:**
+
 ---
 
 ## 3. Experiments to try

@@ -1,18 +1,5 @@
 import { parseHTML } from "linkedom";
-
-export type SeoTags = {
-  title: string | null;
-  metaDescription: string | null;
-  canonical: string | null;
-  robotsMeta: string | null;
-  lang: string | null;
-  hasViewport: boolean;
-  headings: { h1: string[]; h2Count: number; h3Count: number };
-  openGraph: { title: string | null; description: string | null; image: string | null; type: string | null };
-  twitter: { card: string | null; title: string | null; image: string | null };
-  jsonLd: { types: string[]; invalidBlocks: number };
-  framework: { nextjs: boolean };
-};
+import type { SeoTags } from "../_shared/audit-types.ts";
 
 export function parseSeo(html: string, pageUrl: string): SeoTags {
   const { document } = parseHTML(html);

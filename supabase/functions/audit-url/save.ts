@@ -1,11 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { PageSpeedResult } from "./psi.ts";
+import type { PageSpeedResult, SeoData, VitalsData } from "../_shared/audit-types.ts";
 
 type SaveInput = {
   domain: string;
   url: string;
-  seoData: Record<string, unknown>;
-  vitalsData: Record<string, unknown>;
+  seoData: SeoData;
+  vitalsData: VitalsData;
   mobile: PageSpeedResult | null;
   framework: string | null;
 };

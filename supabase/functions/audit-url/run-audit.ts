@@ -3,8 +3,9 @@ import { AuditError } from "./errors.ts";
 import { fetchPage } from "./fetch-page.ts";
 import { parseSeo } from "./parse.ts";
 import { checkSiteFiles } from "./site-files.ts";
-import { runPageSpeed, type PageSpeedResult} from "./psi.ts";
+import { runPageSpeed } from "./psi.ts";
 import { saveResult } from "./save.ts";
+import type { PageSpeedResult, SeoData, VitalsData, VitalsResult } from "../_shared/audit-types.ts";
 
 export async function runAudit(supabase: SupabaseClient, jobId: string, url: string, domain: string) {
   try {
@@ -16,7 +17,7 @@ export async function runAudit(supabase: SupabaseClient, jobId: string, url: str
     const tags = parseSeo(page.html, page.finalUrl);
     const siteFiles = await siteFilesPromise;
 
-    const seoData = {
+    const seoData: SeoData = {
       fetch: {
         finalUrl: page.finalUrl,
         status: page.status,
@@ -34,7 +35,7 @@ export async function runAudit(supabase: SupabaseClient, jobId: string, url: str
       runPageSpeed(page.finalUrl, "mobile"),
       runPageSpeed(page.finalUrl, "desktop"),
     ]);
-    const vitalsData = {
+    const vitalsData: VitalsData = {
       mobile: toVitals(mobileResult),
       desktop: toVitals(desktopResult),
     };
@@ -70,7 +71,7 @@ async function updateJob(
   if (error) console.error("updateJob failed", jobId, error.message);
 }
 
-function toVitals(result: PromiseSettledResult<PageSpeedResult>) {
+function toVitals(result: PromiseSettledResult<PageSpeedResult>): VitalsResult {
   if (result.status === "fulfilled") {
     return { data: result.value, error: null };
   }

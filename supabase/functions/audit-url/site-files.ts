@@ -1,10 +1,6 @@
 import { assertPublicHost } from "./ssrf.ts";
 import { readLimited, USER_AGENT } from "./fetch-page.ts";
-
-export type SiteFiles = {
-  robotsTxt: { found: boolean; sitemaps: string[] };
-  sitemapFound: boolean;
-};
+import type { SiteFiles } from "../_shared/audit-types.ts";
 
 type SmallFile = { text: string; type: string };
 

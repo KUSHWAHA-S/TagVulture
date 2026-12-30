@@ -1,17 +1,8 @@
 import { AuditError } from "./errors.ts";
+import type { PageSpeedResult, Strategy } from "../_shared/audit-types.ts";
 
 const PSI_URL = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
 const TIMEOUT_MS = 60_000;
-
-export type Strategy = "mobile" | "desktop";
-
-export type PageSpeedResult = {
-  strategy: Strategy;
-  score: number | null; // 0–100
-  lab: { lcpMs: number | null; cls: number | null; tbtMs: number | null };
-  field: { lcpMs: number | null; inpMs: number | null; cls: number | null; ttfbMs: number | null } | null;
-  fieldScope: "page" | "origin" | null;
-};
 
 export async function runPageSpeed(url: string, strategy: Strategy): Promise<PageSpeedResult> {
   const params = new URLSearchParams({

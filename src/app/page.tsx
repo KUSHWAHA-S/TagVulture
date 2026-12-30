@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AuditForm from "@/components/audit/AuditForm";
+import VultureLoader from "@/components/ui/VultureLoader";
 
 export const metadata: Metadata = {
   description:
@@ -16,6 +17,7 @@ export default function Home() {
         </p>
       </div>
       <AuditForm />
+      <VultureLoader label="Auditing…" />
     </main>
   );
 }

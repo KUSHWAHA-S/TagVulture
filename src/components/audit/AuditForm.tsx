@@ -2,13 +2,15 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { parseAuditUrl } from "@/lib/url/url";
+import VultureLoader from "@/components/ui/VultureLoader";
+import type { SeoData, VitalsData } from "@/lib/audit/types";
 
 // Loaded only when first needed (after the user presses Audit), so the Supabase
 // client is not part of the first page load. The module is cached after the first call.
 const getSupabase = () => import("@/lib/supabase/client").then((m) => m.supabase);
 
 type Reply = { status: "cached" | "started" | "running"; domain: string; jobId?: string };
-type Result = { seo_data: unknown; vitals_data: unknown };
+type Result = { seo_data: SeoData | null; vitals_data: VitalsData | null };
 
 type AuditState =
   | { kind: "idle" }
@@ -65,7 +67,7 @@ export default function AuditForm() {
         setState({ kind: "failed", message: "Couldn't load the saved result. Please try again." });
         return;
       }
-      setState({ kind: "done", domain: data.domain, result: row, cached: true });
+      setState({ kind: "done", domain: data.domain, result: toResult(row), cached: true });
       return;
     }
 
@@ -109,7 +111,7 @@ export default function AuditForm() {
         return;
       }
       if (job.status === "done") {
-        setState({ kind: "done", domain: domain!, result: job, cached: false });
+        setState({ kind: "done", domain: domain!, result: toResult(job), cached: false });
         return;
       }
       if (job.status === "failed") {
@@ -176,8 +178,9 @@ export default function AuditForm() {
       )}
 
       <div aria-live="polite" className="mt-6">
+        {busy && <VultureLoader />}
         {state.kind === "running" && (
-          <p>
+          <p className="mt-3 text-center">
             {state.step} <span className="text-zinc-500">({state.domain})</span>
           </p>
         )}
@@ -199,6 +202,15 @@ export default function AuditForm() {
       </div>
     </section>
   );
+}
+
+// The database column type is generic JSON. The audit function writes it in the shape of
+// SeoData / VitalsData (shared types), so this is the one place we say so.
+function toResult(row: { seo_data: unknown; vitals_data: unknown }): Result {
+  return {
+    seo_data: row.seo_data as SeoData | null,
+    vitals_data: row.vitals_data as VitalsData | null,
+  };
 }
 
 async function readErrorMessage(error: unknown): Promise<string> {

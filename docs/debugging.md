@@ -74,7 +74,7 @@ Add a new entry every time you debug something new. In interviews, "tell me abou
 - Not needed at all → remove the import / library.
 - Needed on load → leave it (some framework code always stays).
 **Verify:** run Coverage + PageSpeed again → the KiB number should drop. Write before/after in the Numbers Log.
-**Seen in TagVulture:** 30 Dec — ~110 KiB unused on the homepage; guess = `@supabase/supabase-js` imported at the top of `AuditForm` but only used on submit. Fix planned for Week 3.
+**Seen in TagVulture:** 30 Dec — ~110 KiB unused on the homepage; guess = `@supabase/supabase-js` imported at the top of `AuditForm` but only used on submit. **Fixed same day:** dynamic `import()` on submit + preload on input focus + `try/catch` around the import (it's a network request now) → **110 → 55 KiB**.
 
 ### 2.2 "Render-blocking requests"
 **Where you see it:** PageSpeed → Insights → *Render-blocking requests — Est savings of X ms*.
@@ -118,7 +118,25 @@ Add a new entry every time you debug something new. In interviews, "tell me abou
 **Verify:** the chain gets shorter in the report; LCP improves.
 **Seen in TagVulture:** 30 Dec — flagged on mobile + desktop; check the chain in Week 3.
 
-### 2.5 Lab score is good but real users are slow (or the opposite)
+### 2.5 Resources downloaded but never used (fonts)
+**Where you see it:** often hidden inside *Network dependency tree* / extra requests; DevTools → Network → filter **Font**.
+**What it means:** files the page downloads (and Next.js may **preload**) but never displays.
+**Steps to find the cause:**
+1. DevTools → Network → filter **Font** → reload → which font files load?
+2. DevTools → Elements → select `<body>` → **Computed → font-family** → which font is actually shown?
+3. If they don't match, the downloaded font is wasted.
+**Fix:** use the font (apply its class / CSS variable) **or** remove the `next/font` call. Don't keep both.
+**Verify:** Network → Font shows only fonts you use.
+**Seen in TagVulture:** 30 Dec — `layout.tsx` loaded Geist + Geist Mono, but `globals.css` set `body { font-family: Arial }` → both fonts wasted. Removed the font calls (kept Arial).
+
+### 2.6 Same deploy, different numbers on each run
+**Where you see it:** PageSpeed run twice → e.g. desktop TBT 10ms, then 0ms.
+**What it means:** normal lab variability, not a code change.
+**Steps:** run 3–5 times; look at the median; check if the change is bigger than the run-to-run spread.
+**Fix:** nothing to fix for small values. Only act on changes that repeat.
+**Seen in TagVulture:** 30 Dec — desktop TBT 10ms → 0ms on the same deploy; mobile TBT 20ms with "1 long task found".
+
+### 2.7 Lab score is good but real users are slow (or the opposite)
 **Where you see it:** PageSpeed "Discover what your real users are experiencing" vs the lab "Diagnose performance issues" disagree.
 **What it means:** lab = one simulated device/network; field (CrUX) = real users over 28 days.
 **Steps:** check `origin_fallback` (page vs whole site), check if field data exists at all, compare mobile vs desktop.

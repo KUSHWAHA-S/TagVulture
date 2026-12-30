@@ -17,7 +17,7 @@ Status keys: ⬜ not started · 🟡 learning / in progress · ✅ done (can exp
 
 ## 0. Current Status
 
-**Now:** Week 1 ✅ done (30 Dec, ~3 days late). Live: https://tag-vulture.vercel.app. Next: Week 2 — progressive results UI.
+**Now:** Week 2 — steps 3–4: `/audit/[domain]` page + live progress (steps 1–2 done 30 Dec: data contract, 13 SEO rules, 42 tests). Live: https://tag-vulture.vercel.app
 
 **Done so far**
 - ✅ Next.js app scaffolded (App Router, TypeScript, Tailwind, `src/` dir, pnpm)
@@ -340,18 +340,18 @@ Time plan: ~1.5–2 hrs on weekdays, ~4–5 hrs on weekend days.
 
 ### Week 2 — Progressive UI + Next.js fixes
 
-**Build**
-- [ ] Homepage: search box, example chips, recently audited
-- [ ] Redirect to `/audit/[domain]` (job id in `sessionStorage`)
-- [ ] `AuditProgress` + Realtime subscription (fallback: poll every 2s)
-- [ ] Score header with "Last checked" + Re-run
-- [ ] Vitals gauges with 3 states: field / lab-only / no real-user data
-- [ ] SEO X-ray
-- [ ] Next.js detection (`__NEXT_DATA__`, `/_next/`, headers)
-- [ ] Fix generator: top 10 issues with copy-paste code
-- [ ] Social preview: Google + WhatsApp
-- [ ] All error states from 2.6
-- [ ] Fixed-height skeletons → CLS 0.00
+**Build (in this order — logic first, then UI)**
+- [x] 1. Shared data contract: `supabase/functions/_shared/audit-types.ts` (`SeoData`, `VitalsData`) used by the function **and** the app
+- [x] 2. `src/lib/audit/seo-rules.ts` — pure function `runSeoChecks(seo)` → pass/warn/fail list + Vitest tests (boundary values)
+- [ ] 3. `/audit/[domain]` page shell: server reads `audits`; "not audited yet" state; homepage redirects here after submit (job id in `sessionStorage`)
+- [ ] 4. `AuditProgress` island on the audit page (polling now; Realtime decided together with the `audit_jobs` lock-down)
+- [ ] 5. Score header with "Last checked X ago" + Re-run
+- [ ] 6. Vitals gauges with 3 states: field / lab-only / no real-user data (+ `fieldScope` label)
+- [ ] 7. SEO X-ray (renders `runSeoChecks`) + social preview: Google + WhatsApp
+- [ ] 8. Fix generator: top 10 issues with copy-paste code (Next.js-specific when `framework.nextjs`)
+- [ ] 9. Homepage: example chips, recently audited
+- [ ] 10. All error states from 2.6 + fixed-height skeletons → CLS 0.00
+- [ ] 11. Re-run Lighthouse: still 99–100 after the new UI
 
 **Learn — System Design**
 - [ ] Polling vs long-polling vs SSE vs WebSockets
@@ -392,7 +392,8 @@ Time plan: ~1.5–2 hrs on weekdays, ~4–5 hrs on weekend days.
 - [ ] `sitemap.ts` (with `lastModified`), `robots.ts`, `next/og`
 - [ ] Google Search Console: verify + submit sitemap
 - [ ] Own app → keep 99–100 mobile Lighthouse **after** adding the Week 2 UI (baseline 100 on 30 Dec)
-- [ ] Cut unused JS (~110 KiB): load `@supabase/supabase-js` only when the user submits (dynamic `import()`)
+- [x] Cut unused JS: lazy-load `@supabase/supabase-js` on submit/focus → 110 → 55 KiB (done early, 30 Dec)
+- [ ] Find what the remaining ~55 KiB unused JS is (bundle analyzer / source maps) and the 1 long task on mobile
 - [ ] Check legacy JS (~14 KiB polyfills) and render-blocking CSS (~150ms on mobile)
 
 **Learn — System Design**
@@ -530,6 +531,7 @@ Time plan: ~1.5–2 hrs on weekdays, ~4–5 hrs on weekend days.
 | 1 | Edge function cold / warm time | Cold ~1.8s, warm ~0.33s (cached path, end-to-end) |
 | 1 | Time to first SEO result | |
 | 1 | Own app Lighthouse — baseline (30 Dec, homepage only) | Mobile: Perf 100 · A11y 100 · BP 100 · SEO 100 · FCP 0.9s · LCP 0.9s · TBT 0ms · CLS 0 · SI 1.2s. Desktop: 100 all · FCP/LCP 0.2s · SI 0.5s. Warnings: unused JS ~110 KiB, legacy JS ~14 KiB, render-blocking (~150ms mobile), network dependency tree |
+| 1 | After lazy-loading supabase-js + removing unused fonts (30 Dec) | **Unused JS 110 → 55 KiB (−50%)**. Mobile: FCP/LCP 0.9s, SI 0.9s, TBT 20ms (1 long task), CLS 0. Desktop: FCP/LCP 0.2s, SI 0.3s, TBT 0–10ms (varies between runs of the same deploy) |
 | 3 | Own app mobile Lighthouse (after Week 2 UI + Week 3 pages) | |
 | 3 | Pages submitted / indexed | |
 | 4 | Own app real-user LCP / INP / CLS (p75) | |
