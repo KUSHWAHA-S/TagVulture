@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import AuditForm from "@/components/audit/AuditForm";
 
 export const metadata: Metadata = {
-  title: "TagVulture — Free Website Speed & SEO Checker",
   description:
     "Paste any URL to check Core Web Vitals, SEO tags and social previews in one place. Free.",
 };

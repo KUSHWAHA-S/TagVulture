@@ -17,7 +17,7 @@ Status keys: ⬜ not started · 🟡 learning / in progress · ✅ done (can exp
 
 ## 0. Current Status
 
-**Now:** Week 1 — last step: first Vercel deploy. About 3 days behind the original plan; Week 1 target now 30 Dec.
+**Now:** Week 1 ✅ done (30 Dec, ~3 days late). Live: https://tag-vulture.vercel.app. Next: Week 2 — progressive results UI.
 
 **Done so far**
 - ✅ Next.js app scaffolded (App Router, TypeScript, Tailwind, `src/` dir, pnpm)
@@ -30,10 +30,12 @@ Status keys: ⬜ not started · 🟡 learning / in progress · ✅ done (can exp
 - ✅ `audit-url` Part 2 deployed and tested (SEO data for zerodha.com; PRIVATE_ADDRESS, DNS_NOT_FOUND, NOT_HTML, SITE_ERROR all correct)
 - ✅ `audit-url` Part 3 deployed and tested (mobile + desktop PageSpeed, saved to `audits` + `audit_history`, cache hit returns `cached`)
 - ✅ Homepage audit form: validates in browser, calls the function, polls the job, shows raw result
+- ✅ First Vercel deploy: https://tag-vulture.vercel.app
 
 **Next steps (in order)**
-1. First Vercel deploy (target ~30 Dec)
-2. Week 2 starts: progressive results UI
+1. Fix default metadata in `layout.tsx` (still "Create Next App")
+2. Record own mobile PageSpeed score ("before" number)
+3. Week 2: progressive results UI
 
 ---
 
@@ -302,7 +304,7 @@ Time plan: ~1.5–2 hrs on weekdays, ~4–5 hrs on weekend days.
 - [x] `audit-url` Part 2 — SSRF DNS check, fetch HTML (timeout, size, redirects, content-type, 4xx/5xx), parse head + H1–H3, robots.txt, sitemap.xml (soft-404 safe), `isPrivateIp` tests (done 23 Dec)
 - [x] `audit-url` Part 3 — PSI mobile/desktop in parallel (field + lab, `fieldScope`), score, save `audits` + `audit_history`, cache works (done 28 Dec). CrUX History API moved to Week 3 (trend charts).
 - [x] Basic homepage search box → validate, invoke, poll job, show raw result (done 29 Dec)
-- [ ] Deploy to Vercel
+- [x] Deploy to Vercel → https://tag-vulture.vercel.app (30 Dec)
 
 **Learn — System Design**
 - [ ] Cache-aside pattern + TTL
