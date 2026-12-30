@@ -34,8 +34,7 @@ Status keys: ⬜ not started · 🟡 learning / in progress · ✅ done (can exp
 
 **Next steps (in order)**
 1. Fix default metadata in `layout.tsx` (still "Create Next App")
-2. Record own mobile PageSpeed score ("before" number)
-3. Week 2: progressive results UI
+2. Week 2: progressive results UI (keep Lighthouse at 100 while adding it)
 
 ---
 
@@ -154,6 +153,7 @@ TagVulture/
     supabase-notes.md
     decisions/                  ← Decision Log (ADR files, optional)
     learning.md                 ← learning notes: checklists, topics, experiments, interview revision
+    debugging.md                ← debugging playbook: where you see it → steps → fix → verify
   src/
     app/
       page.tsx  layout.tsx  globals.css
@@ -391,7 +391,9 @@ Time plan: ~1.5–2 hrs on weekdays, ~4–5 hrs on weekend days.
 - [ ] `generateMetadata`, JSON-LD (SoftwareApplication, FAQPage, BreadcrumbList)
 - [ ] `sitemap.ts` (with `lastModified`), `robots.ts`, `next/og`
 - [ ] Google Search Console: verify + submit sitemap
-- [ ] Own app → 99–100 mobile Lighthouse
+- [ ] Own app → keep 99–100 mobile Lighthouse **after** adding the Week 2 UI (baseline 100 on 30 Dec)
+- [ ] Cut unused JS (~110 KiB): load `@supabase/supabase-js` only when the user submits (dynamic `import()`)
+- [ ] Check legacy JS (~14 KiB polyfills) and render-blocking CSS (~150ms on mobile)
 
 **Learn — System Design**
 - [ ] SSG vs ISR vs SSR vs CSR
@@ -527,7 +529,8 @@ Time plan: ~1.5–2 hrs on weekdays, ~4–5 hrs on weekend days.
 | 1 | Cached lookup time | End-to-end from laptop (curl): **~0.33s warm**, ~0.8–1.8s cold start. Includes network + TLS + function start; DB part not measured yet |
 | 1 | Edge function cold / warm time | Cold ~1.8s, warm ~0.33s (cached path, end-to-end) |
 | 1 | Time to first SEO result | |
-| 3 | Own app mobile Lighthouse | |
+| 1 | Own app Lighthouse — baseline (30 Dec, homepage only) | Mobile: Perf 100 · A11y 100 · BP 100 · SEO 100 · FCP 0.9s · LCP 0.9s · TBT 0ms · CLS 0 · SI 1.2s. Desktop: 100 all · FCP/LCP 0.2s · SI 0.5s. Warnings: unused JS ~110 KiB, legacy JS ~14 KiB, render-blocking (~150ms mobile), network dependency tree |
+| 3 | Own app mobile Lighthouse (after Week 2 UI + Week 3 pages) | |
 | 3 | Pages submitted / indexed | |
 | 4 | Own app real-user LCP / INP / CLS (p75) | |
 | 4 | Users / audits after launch | |

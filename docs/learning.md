@@ -6,6 +6,7 @@ My notes on System Design, Performance and SEO, learned while building TagVultur
 - Every topic has: the main idea, an example, where it lives in the code, and an interview question.
 - Fill in **"In my own words"** (max 5 lines) after you understand a topic. If you can't write it, it's still 🟡 in `plan.md`.
 - Add new topics at the bottom as we build. Keep it short — this is for revision before interviews.
+- **Debugging steps** ("where you see it → steps → fix → verify") live in `docs/debugging.md`.
 
 **Contents**
 1. Thinking checklists (use every time)
@@ -351,6 +352,17 @@ const siteFiles = await siteFilesPromise;        // wait for what's left
 - **Hobby plan = non-commercial only** — fine now; move before adding ads.
 **In my own words:**
 
+### 2.34 Finding unused JavaScript (guess → measure → fix)
+**Main idea:** "Unused JS" = code the browser downloads and parses but doesn't run on page load. Don't guess which code it is — **make a guess, then measure it.**
+**Tools, from quick to detailed:**
+1. **PageSpeed report → expand "Reduce unused JavaScript"** → list of JS files (`/_next/static/chunks/…js`), their size and estimated savings. Tells you *which file*, not *which library*.
+2. **Chrome DevTools → Coverage** (`Cmd+Shift+P` → "Show Coverage" → reload): every JS file with **% unused**; click a file to see used (blue/green) vs unused (red) lines. Works on localhost and on the live site.
+3. **Look inside a chunk:** DevTools → Sources → open the big chunk → search for a library name (e.g. `supabase`, `realtime`, `postgrest`). Library code keeps recognisable strings even when minified.
+4. **Bundle analyzer:** a map of every chunk and the **npm packages inside it** with sizes — the best way to see "which library is big". (`@next/bundle-analyzer` works with webpack builds; newer Next versions also have a Turbopack analyzer — check your version's docs.)
+**Process:** hypothesis ("it's supabase-js, imported at the top of the form") → measure (Coverage / analyzer) → fix (dynamic `import()` on submit) → **measure again** to prove the saving.
+**Note:** production builds usually don't publish source maps, so PageSpeed's Treemap may only show file names, not packages.
+**In my own words:**
+
 ---
 
 ## 3. Experiments to try
@@ -367,6 +379,7 @@ const siteFiles = await siteFilesPromise;        // wait for what's left
 | `time curl … runPagespeed … -o scratch/psi-mobile.json` then `jq` | PageSpeed is slow (~8s), big (~471KB), mostly waiting (0% cpu) |
 | `0.29 * 100` in the browser console | Floating-point rounding |
 | `time curl` the same cached audit 3× | Cold start (~1.8s) vs warm (~0.33s) |
+| DevTools → Coverage on the homepage (topic 2.34) | Which JS files are mostly unused on load |
 | `curl` the REST API with the publishable key: read `rate_limits`, insert into `audits`, call `rpc/hit_rate_limit` (topic 2.32) | RLS in action: `[]`, row-level security error, permission denied |
 
 ---

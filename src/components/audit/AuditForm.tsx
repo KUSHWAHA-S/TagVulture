@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { FunctionsHttpError } from "@supabase/supabase-js";
-import { supabase } from "@/lib/supabase/client";
 import { parseAuditUrl } from "@/lib/url/url";
+
+// Loaded only when first needed (after the user presses Audit), so the Supabase
+// client is not part of the first page load. The module is cached after the first call.
+const getSupabase = () => import("@/lib/supabase/client").then((m) => m.supabase);
 
 type Reply = { status: "cached" | "started" | "running"; domain: string; jobId?: string };
 type Result = { seo_data: unknown; vitals_data: unknown };
@@ -37,6 +39,13 @@ export default function AuditForm() {
     setInputError(null);
     setState({ kind: "starting" });
 
+    let supabase;
+    try {
+      supabase = await getSupabase();
+    } catch {
+      setState({ kind: "failed", message: "Couldn't load the page fully. Please refresh and try again." });
+      return;
+    }
     const { data, error } = await supabase.functions.invoke<Reply>("audit-url", {
       body: { url: parsed.url },
     });
@@ -78,6 +87,15 @@ export default function AuditForm() {
     const startedAt = Date.now();
 
     async function poll() {
+      let supabase;
+      try {
+        supabase = await getSupabase();
+      } catch {
+        if (!cancelled) setState({ kind: "failed", message: "Lost connection. Please refresh and try again." });
+        return;
+      }
+      if (cancelled) return;
+
       const { data: job, error: pollError } = await supabase
         .from("audit_jobs")
         .select("status, seo_data, vitals_data, error")
@@ -125,6 +143,7 @@ export default function AuditForm() {
         <label htmlFor="audit-url" className="sr-only">
           Website URL
         </label>
+        {/* first click has to wait while the Supabase file downloads (~100 KB), which adds a small delay. A nice trick: start the download when the user shows intent */}
         <input
           id="audit-url"
           type="text"
@@ -136,6 +155,7 @@ export default function AuditForm() {
             setInput(e.target.value);
             if (inputError) setInputError(null);
           }}
+          onFocus={() => { getSupabase().catch(() => {}); }}
           aria-invalid={inputError !== null}
           aria-describedby={inputError ? "audit-url-error" : undefined}
           className="flex-1 rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
@@ -182,6 +202,8 @@ export default function AuditForm() {
 }
 
 async function readErrorMessage(error: unknown): Promise<string> {
+  // Imported here, not at the top, so supabase-js stays out of the first load.
+  const { FunctionsHttpError } = await import("@supabase/supabase-js");
   if (error instanceof FunctionsHttpError) {
     try {
       const body = await error.context.json();
