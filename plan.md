@@ -17,7 +17,7 @@ Status keys: ⬜ not started · 🟡 learning / in progress · ✅ done (can exp
 
 ## 0. Current Status
 
-**Now:** Week 1 — `audit-url` Edge Function complete. Next: homepage search box + first Vercel deploy. ~3–4 days behind the original plan; new target: end of Week 1 on 27 Dec.
+**Now:** Week 1 — last step: first Vercel deploy. About 3 days behind the original plan; Week 1 target now 30 Dec.
 
 **Done so far**
 - ✅ Next.js app scaffolded (App Router, TypeScript, Tailwind, `src/` dir, pnpm)
@@ -29,10 +29,11 @@ Status keys: ⬜ not started · 🟡 learning / in progress · ✅ done (can exp
 - ✅ `audit-url` Part 1 deployed and tested (valid URL → 202 + job, bad URL → 400, missing url → 400)
 - ✅ `audit-url` Part 2 deployed and tested (SEO data for zerodha.com; PRIVATE_ADDRESS, DNS_NOT_FOUND, NOT_HTML, SITE_ERROR all correct)
 - ✅ `audit-url` Part 3 deployed and tested (mobile + desktop PageSpeed, saved to `audits` + `audit_history`, cache hit returns `cached`)
+- ✅ Homepage audit form: validates in browser, calls the function, polls the job, shows raw result
 
 **Next steps (in order)**
-1. Homepage search box calling the function
-2. First Vercel deploy (new target ~30 Dec)
+1. First Vercel deploy (target ~30 Dec)
+2. Week 2 starts: progressive results UI
 
 ---
 
@@ -300,7 +301,7 @@ Time plan: ~1.5–2 hrs on weekdays, ~4–5 hrs on weekend days.
 - [x] `audit-url` Part 1 — CORS, validation, cache, rate limit, job + dedupe, `202` reply (deployed + tested 22 Dec)
 - [x] `audit-url` Part 2 — SSRF DNS check, fetch HTML (timeout, size, redirects, content-type, 4xx/5xx), parse head + H1–H3, robots.txt, sitemap.xml (soft-404 safe), `isPrivateIp` tests (done 23 Dec)
 - [x] `audit-url` Part 3 — PSI mobile/desktop in parallel (field + lab, `fieldScope`), score, save `audits` + `audit_history`, cache works (done 28 Dec). CrUX History API moved to Week 3 (trend charts).
-- [ ] Basic homepage search box → show raw result
+- [x] Basic homepage search box → validate, invoke, poll job, show raw result (done 29 Dec)
 - [ ] Deploy to Vercel
 
 **Learn — System Design**
@@ -426,6 +427,7 @@ Time plan: ~1.5–2 hrs on weekdays, ~4–5 hrs on weekend days.
 - [ ] Supabase Cron: nightly refresh, stuck-job cleanup, old `rate_limits` cleanup
 - [ ] GitHub Actions: Lighthouse CI + Playwright tests for journey 2.2
 - [ ] Restrict CORS to the real domain
+- [ ] Lock down `audit_jobs` reads: remove public SELECT, add RPC `get_audit_job(id)` (least privilege, topic 2.32)
 - [ ] Request indexing for key pages
 - [ ] README case study: diagram, journey, decisions, numbers
 - [ ] LinkedIn launch post with data

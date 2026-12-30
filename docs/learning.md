@@ -333,6 +333,24 @@ const siteFiles = await siteFilesPromise;        // wait for what's left
 **In code:** `src/app/page.tsx`, `src/components/audit/AuditForm.tsx`, `src/lib/supabase/client.ts`
 **In my own words:**
 
+### 2.32 Is calling the database from the browser safe?
+**Main idea:** Yes — **if RLS is the security layer, not the key.** With Supabase the browser talks to Postgres through an API, using the **public** publishable key. The key only says "this is an anonymous visitor"; **RLS policies decide what that visitor may do.**
+**What a visitor can do in TagVulture:** only **SELECT** on `sites`, `audits`, `audit_history`, `audit_jobs` (public data — it will be on public pages anyway). **Cannot** insert/update/delete anything, **cannot** read `rate_limits`, `rum_events`, `events`, **cannot** call `hit_rate_limit` (execute revoked).
+**Surprise:** reading a table with RLS but no policy returns **`[]`, not an error** — RLS silently filters rows.
+**Known weakness (least privilege):** `audit_jobs` is readable by everyone, so anyone can **list all jobs** (which sites people audited). Better: make it private and read one job through an RPC `get_audit_job(id)` — the job id is a random UUID, so only the person who started it knows it. Planned before launch (Week 4).
+**Alternative design:** a backend proxy (Next.js route handler with a server-only key). More control and hides the schema, but one more hop and more code. Supabase's model is "database as API + RLS".
+**Never in the browser:** the service role / secret key (skips RLS).
+**In my own words:**
+
+### 2.33 Deploying to Vercel
+- **Run `pnpm build` locally first.** Vercel runs the same build; catching type errors on your laptop is faster than reading build logs online.
+- **`NEXT_PUBLIC_` variables are baked in at build time.** Next.js copies their values into the JavaScript bundle when it builds. So: add them in Vercel **before** the first build, and **redeploy** after changing them — a running site won't pick up a new value.
+- **Git-based deploys (CI/CD):** every push to `main` → new production deploy; every other branch / pull request → its own **preview URL**. Test on the preview, then merge.
+- **Instant rollback:** every deploy is kept; you can switch production back to an older one in one click.
+- **Measure your own site right after the first deploy** — that's your "before" number for the README case study.
+- **Hobby plan = non-commercial only** — fine now; move before adding ads.
+**In my own words:**
+
 ---
 
 ## 3. Experiments to try
@@ -349,6 +367,7 @@ const siteFiles = await siteFilesPromise;        // wait for what's left
 | `time curl … runPagespeed … -o scratch/psi-mobile.json` then `jq` | PageSpeed is slow (~8s), big (~471KB), mostly waiting (0% cpu) |
 | `0.29 * 100` in the browser console | Floating-point rounding |
 | `time curl` the same cached audit 3× | Cold start (~1.8s) vs warm (~0.33s) |
+| `curl` the REST API with the publishable key: read `rate_limits`, insert into `audits`, call `rpc/hit_rate_limit` (topic 2.32) | RLS in action: `[]`, row-level security error, permission denied |
 
 ---
 
